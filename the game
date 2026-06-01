@@ -1,1 +1,632 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حجرة ورقة مقص</title>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d14;
+      --surface: #161622;
+      --card: #1e1e30;
+      --border: #2e2e4a;
+      --accent: #a855f7;
+      --accent2: #ec4899;
+      --grad: linear-gradient(135deg, #a855f7, #ec4899);
+      --text: #f0f0ff;
+      --muted: #7878a0;
+      --win: #22c55e;
+      --lose: #f43f5e;
+      --draw: #f59e0b;
+      --shadow: 0 8px 32px rgba(168,85,247,0.18);
+    }
+    body.light {
+      --bg: #f0eeff;
+      --surface: #e4e0ff;
+      --card: #ffffff;
+      --border: #d0ccf0;
+      --text: #1a1040;
+      --muted: #7070a0;
+      --shadow: 0 8px 32px rgba(168,85,247,0.12);
+    }
+
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.3s, color 0.3s;
+      overflow: hidden;
+    }
+
+    /* BG blobs */
+    .blob {
+      position: fixed; border-radius: 50%; filter: blur(80px);
+      opacity: 0.18; pointer-events: none; z-index: 0;
+    }
+    .blob1 { width: 340px; height: 340px; background: #a855f7; top: -80px; right: -80px; }
+    .blob2 { width: 280px; height: 280px; background: #ec4899; bottom: -60px; left: -60px; }
+    body.light .blob { opacity: 0.1; }
+
+    /* WRAPPER */
+    #app {
+      width: 100%; max-width: 420px; min-height: 100vh;
+      padding: 24px 20px 40px;
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; align-items: center;
+    }
+
+    /* TOP BAR */
+    .topbar {
+      width: 100%; display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .topbar-title { font-size: 13px; color: var(--muted); font-weight: 700; letter-spacing: 2px; text-transform: uppercase; }
+    .menu-btn {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; width: 38px; height: 38px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; cursor: pointer; transition: all 0.2s;
+    }
+    .menu-btn:hover { background: var(--border); }
+    .menu-btn span { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); display: block; }
+
+    /* DROPDOWN */
+    .dropdown {
+      position: absolute; top: 56px; left: 20px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 16px;
+      box-shadow: var(--shadow);
+      min-width: 210px; z-index: 100;
+      display: none; flex-direction: column; gap: 10px;
+      animation: fadeIn 0.18s ease;
+    }
+    .dropdown.open { display: flex; }
+    .dropdown-item { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text); }
+    .dropdown-credit { font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .dropdown-credit span { color: var(--accent); font-weight: 700; }
+    .heart { color: #f43f5e; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+    .toggle-label { font-size: 14px; color: var(--text); }
+    .toggle {
+      width: 44px; height: 24px; background: var(--border);
+      border-radius: 99px; position: relative; cursor: pointer;
+      transition: background 0.25s; flex-shrink: 0;
+    }
+    .toggle.on { background: var(--grad); background: linear-gradient(135deg, #a855f7, #ec4899); }
+    .toggle::after {
+      content: ''; position: absolute; width: 18px; height: 18px;
+      background: #fff; border-radius: 50%;
+      top: 3px; right: 3px; transition: transform 0.25s;
+    }
+    .toggle.on::after { transform: translateX(-20px); }
+    .divider { height: 1px; background: var(--border); }
+
+    /* SCREENS */
+    .screen { width: 100%; display: none; flex-direction: column; align-items: center; animation: fadeUp 0.3s ease; }
+    .screen.active { display: flex; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+    @keyframes popIn {
+      0%   { transform: scale(0.5); opacity: 0; }
+      70%  { transform: scale(1.12); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25%      { transform: translateX(-8px); }
+      75%      { transform: translateX(8px); }
+    }
+    @keyframes pulse-glow {
+      0%,100% { box-shadow: 0 0 0 0 rgba(168,85,247,0.5); }
+      50%      { box-shadow: 0 0 0 14px rgba(168,85,247,0); }
+    }
+
+    /* HOME */
+    .hero-emoji { font-size: 90px; margin: 30px 0 8px; animation: popIn 0.5s ease; }
+    .hero-title {
+      font-size: 38px; font-weight: 900; text-align: center; line-height: 1.1;
+      background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text; margin-bottom: 8px;
+    }
+    .hero-sub { color: var(--muted); font-size: 16px; text-align: center; margin-bottom: 44px; }
+
+    .btn {
+      width: 100%; padding: 16px; border: none; border-radius: 18px;
+      font-family: 'Tajawal', sans-serif; font-size: 18px; font-weight: 700;
+      cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;
+    }
+    .btn-primary {
+      background: var(--grad);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(168,85,247,0.4);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(168,85,247,0.5); }
+    .btn-primary:active { transform: scale(0.97); }
+    .btn-outline {
+      background: var(--card); color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { background: var(--border); transform: translateY(-2px); }
+    .btn-outline:active { transform: scale(0.97); }
+    .btn-stack { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+
+    /* SCOREBOARD */
+    .scoreboard {
+      width: 100%; display: flex; align-items: center;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 16px 24px;
+      margin-bottom: 24px; gap: 0;
+    }
+    .score-side { flex: 1; text-align: center; }
+    .score-name { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+    .score-num {
+      font-size: 48px; font-weight: 900; line-height: 1;
+      background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .score-sep { width: 1px; height: 60px; background: var(--border); margin: 0 16px; }
+    .score-vs { font-size: 20px; font-weight: 900; color: var(--muted); text-align: center; flex: 0; }
+
+    /* CHOICE AREA */
+    .choices-label { font-size: 16px; font-weight: 700; color: var(--muted); margin-bottom: 20px; text-align: center; }
+    .choices {
+      display: flex; gap: 16px; justify-content: center;
+      margin-bottom: 28px; flex-wrap: wrap;
+    }
+    .choice-btn {
+      width: 100px; height: 100px;
+      background: var(--card); border: 2px solid var(--border);
+      border-radius: 24px; font-size: 46px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: all 0.2s;
+      user-select: none; -webkit-user-select: none;
+    }
+    .choice-btn:hover { border-color: var(--accent); background: var(--surface); transform: scale(1.08); }
+    .choice-btn:active { transform: scale(0.94); }
+    .choice-btn.selected { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px rgba(168,85,247,0.3); }
+    .choice-btn.disabled { opacity: 0.3; pointer-events: none; }
+
+    /* RESULT */
+    .result-box {
+      width: 100%; background: var(--card);
+      border: 1px solid var(--border); border-radius: 24px;
+      padding: 24px 20px; text-align: center;
+      margin-bottom: 20px; animation: popIn 0.4s ease;
+    }
+    .result-emojis { font-size: 52px; display: flex; justify-content: center; align-items: center; gap: 16px; margin-bottom: 16px; }
+    .result-vs-label { font-size: 20px; font-weight: 900; color: var(--muted); }
+    .result-label {
+      font-size: 32px; font-weight: 900; margin-bottom: 6px;
+    }
+    .result-label.win  { color: var(--win); }
+    .result-label.lose { color: var(--lose); }
+    .result-label.draw { color: var(--draw); }
+    .result-sub { color: var(--muted); font-size: 14px; }
+    .result-player-names { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: 1px; }
+
+    /* BACK BTN */
+    .back-btn {
+      background: none; border: none; color: var(--muted);
+      font-family: 'Tajawal', sans-serif; font-size: 15px;
+      cursor: pointer; display: flex; align-items: center; gap: 6px;
+      padding: 8px 0; margin-bottom: 16px; transition: color 0.2s;
+      align-self: flex-start;
+    }
+    .back-btn:hover { color: var(--accent); }
+
+    /* FRIEND PHASES */
+    .phase-card {
+      width: 100%; background: var(--card); border: 1px solid var(--border);
+      border-radius: 24px; padding: 28px 20px; text-align: center;
+      margin-bottom: 20px;
+    }
+    .phase-title { font-size: 22px; font-weight: 900; margin-bottom: 6px; }
+    .phase-sub { font-size: 14px; color: var(--muted); margin-bottom: 24px; }
+    .hidden-choice {
+      font-size: 60px; margin: 24px 0; filter: blur(0px);
+      animation: popIn 0.35s ease;
+    }
+    .hidden-choice.blur { filter: blur(16px); transition: filter 0.4s ease; }
+
+    .ready-btn {
+      width: 140px; height: 140px; border-radius: 50%;
+      background: var(--grad); border: none;
+      font-family: 'Tajawal', sans-serif; font-size: 22px; font-weight: 900; color: #fff;
+      cursor: pointer; margin: 16px auto;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; animation: pulse-glow 1.8s ease infinite;
+      transition: transform 0.2s;
+    }
+    .ready-btn:hover { transform: scale(1.06); }
+    .ready-btn:active { transform: scale(0.95); }
+    .ready-btn-icon { font-size: 36px; }
+
+    .pass-msg { font-size: 18px; font-weight: 700; color: var(--text); margin: 12px 0 8px; }
+    .pass-sub  { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+
+    /* Robot thinking */
+    .robot-thinking { font-size: 60px; animation: popIn 0.3s ease; margin: 10px 0; }
+    .thinking-dots { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+    .thinking-dots span {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--accent); animation: bounce 1.2s infinite;
+    }
+    .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%,60%,100% { transform: translateY(0); }
+      30%          { transform: translateY(-12px); }
+    }
+
+    .section-title { font-size: 26px; font-weight: 900; text-align: center; margin-bottom: 4px; }
+    .section-sub   { font-size: 14px; color: var(--muted); text-align: center; margin-bottom: 28px; }
+
+    /* Play Again */
+    .play-again-row { display: flex; gap: 10px; width: 100%; }
+
+    /* Shake animation for lose */
+    .shake { animation: shake 0.4s ease; }
+  </style>
+</head>
+<body>
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+  <div id="app">
+    <!-- TOP BAR -->
+    <div class="topbar">
+      <div class="topbar-title">✊✂️📄</div>
+      <div style="position:relative">
+        <button class="menu-btn" id="menuBtn" onclick="toggleMenu()">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="dropdown" id="dropdown">
+          <div class="dropdown-item dropdown-credit">
+            صُنع بـ<span class="heart">♥</span> من قِبل<br>
+            <span>ig: bwsheryt_</span>
+          </div>
+          <div class="divider"></div>
+          <div class="toggle-row">
+            <span class="toggle-label">🌙 الوضع الليلي</span>
+            <div class="toggle on" id="themeToggle" onclick="toggleTheme()"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════ -->
+    <!-- SCREEN 1 : HOME -->
+    <!-- ═══════════════════════════════════════ -->
+    <div class="screen active" id="screen-home">
+      <div class="hero-emoji">✊</div>
+      <h1 class="hero-title">حجرة<br>ورقة مقص</h1>
+      <p class="hero-sub">اختر طريقة اللعب</p>
+      <div class="btn-stack" style="max-width:340px;width:100%">
+        <button class="btn btn-primary" onclick="startGame('robot')">🤖 ضد الروبوت</button>
+        <button class="btn btn-outline" onclick="startGame('friend')">👥 مع صديق</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════ -->
+    <!-- SCREEN 2 : ROBOT MODE -->
+    <!-- ═══════════════════════════════════════ -->
+    <div class="screen" id="screen-robot">
+      <button class="back-btn" onclick="goHome()">← رجوع</button>
+      <div class="scoreboard">
+        <div class="score-side">
+          <div class="score-name">أنت</div>
+          <div class="score-num" id="r-score-p">0</div>
+        </div>
+        <div class="score-sep"></div>
+        <div class="score-side">
+          <div class="score-name">روبوت</div>
+          <div class="score-num" id="r-score-r">0</div>
+        </div>
+      </div>
+
+      <div id="r-pick-area">
+        <p class="choices-label">اختر سلاحك 👇</p>
+        <div class="choices">
+          <button class="choice-btn" onclick="robotPlay('rock')"    title="حجرة">🪨</button>
+          <button class="choice-btn" onclick="robotPlay('scissors')" title="مقص" >✂️</button>
+          <button class="choice-btn" onclick="robotPlay('paper')"   title="ورقة">📄</button>
+        </div>
+      </div>
+
+      <div id="r-thinking-area" style="display:none;text-align:center;width:100%">
+        <div class="robot-thinking">🤖</div>
+        <div class="thinking-dots"><span></span><span></span><span></span></div>
+        <p style="color:var(--muted);margin-top:12px;font-size:14px">الروبوت يفكر…</p>
+      </div>
+
+      <div id="r-result-area" style="display:none;width:100%">
+        <div class="result-box" id="r-result-box">
+          <div class="result-player-names">
+            <span>أنت</span><span>روبوت 🤖</span>
+          </div>
+          <div class="result-emojis">
+            <span id="r-p-emoji"></span>
+            <span style="font-size:28px">VS</span>
+            <span id="r-r-emoji"></span>
+          </div>
+          <div class="result-label" id="r-result-label"></div>
+          <div class="result-sub" id="r-result-sub"></div>
+        </div>
+        <button class="btn btn-primary" onclick="resetRobot()">🔄 جولة جديدة</button>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════ -->
+    <!-- SCREEN 3 : FRIEND MODE -->
+    <!-- ═══════════════════════════════════════ -->
+    <div class="screen" id="screen-friend">
+      <button class="back-btn" onclick="goHome()">← رجوع</button>
+      <div class="scoreboard">
+        <div class="score-side">
+          <div class="score-name">لاعب ١</div>
+          <div class="score-num" id="f-score-1">0</div>
+        </div>
+        <div class="score-sep"></div>
+        <div class="score-side">
+          <div class="score-name">لاعب ٢</div>
+          <div class="score-num" id="f-score-2">0</div>
+        </div>
+      </div>
+
+      <!-- PHASE 1 : P1 chooses -->
+      <div id="f-phase1" style="width:100%">
+        <div class="phase-card">
+          <div class="phase-title">🧑 اللاعب الأول</div>
+          <div class="phase-sub">اختر سلاحك، لا يراك أحد 👀</div>
+          <div class="choices" style="justify-content:center">
+            <button class="choice-btn" onclick="friendPick(1,'rock')"    >🪨</button>
+            <button class="choice-btn" onclick="friendPick(1,'scissors')">✂️</button>
+            <button class="choice-btn" onclick="friendPick(1,'paper')"   >📄</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PHASE 2 : Pass phone -->
+      <div id="f-phase2" style="display:none;width:100%">
+        <div class="phase-card" style="text-align:center">
+          <div class="hidden-choice blur" id="f-p1-hidden">🤫</div>
+          <p class="pass-msg">تم! 🎉 ناول الهاتف للاعب الثاني</p>
+          <p class="pass-sub">اختياره مخفي، لا تنظر! 🙈</p>
+          <button class="btn btn-primary" onclick="showPhase3()">جاهز! ناولته له 👍</button>
+        </div>
+      </div>
+
+      <!-- PHASE 3 : P2 chooses -->
+      <div id="f-phase3" style="display:none;width:100%">
+        <div class="phase-card">
+          <div class="phase-title">🧑 اللاعب الثاني</div>
+          <div class="phase-sub">الآن اختر سلاحك أنت 🤜</div>
+          <div class="choices" style="justify-content:center">
+            <button class="choice-btn" onclick="friendPick(2,'rock')"    >🪨</button>
+            <button class="choice-btn" onclick="friendPick(2,'scissors')">✂️</button>
+            <button class="choice-btn" onclick="friendPick(2,'paper')"   >📄</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PHASE 4 : Ready button -->
+      <div id="f-phase4" style="display:none;width:100%;text-align:center">
+        <div class="phase-card">
+          <p style="font-size:16px;color:var(--muted);margin-bottom:6px">كلاكما اختار! 🔥</p>
+          <p style="font-size:14px;color:var(--muted);margin-bottom:20px">اضغط لتكشف النتيجة أمامكما معاً</p>
+          <button class="ready-btn" onclick="revealResult()">
+            <span class="ready-btn-icon">🎯</span>
+            <span>جاهز!</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- PHASE 5 : Result -->
+      <div id="f-phase5" style="display:none;width:100%">
+        <div class="result-box" id="f-result-box">
+          <div class="result-player-names">
+            <span>لاعب ١</span><span>لاعب ٢</span>
+          </div>
+          <div class="result-emojis">
+            <span id="f-p1-emoji"></span>
+            <span style="font-size:28px">VS</span>
+            <span id="f-p2-emoji"></span>
+          </div>
+          <div class="result-label" id="f-result-label"></div>
+          <div class="result-sub" id="f-result-sub"></div>
+        </div>
+        <button class="btn btn-primary" onclick="resetFriend()">🔄 جولة جديدة</button>
+      </div>
+    </div>
+
+  </div><!-- /#app -->
+
+  <script>
+    // ══════════════════════
+    // STATE
+    // ══════════════════════
+    let rScoreP = 0, rScoreR = 0;
+    let fScore1 = 0, fScore2 = 0;
+    let fPick1 = null, fPick2 = null;
+
+    const EMOJIS = { rock: '🪨', scissors: '✂️', paper: '📄' };
+    const CHOICES = ['rock', 'scissors', 'paper'];
+
+    // ══════════════════════
+    // NAVIGATION
+    // ══════════════════════
+    function show(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function goHome() { show('screen-home'); }
+
+    function startGame(mode) {
+      if (mode === 'robot') {
+        resetRobot(true);
+        show('screen-robot');
+      } else {
+        resetFriend(true);
+        show('screen-friend');
+      }
+    }
+
+    // ══════════════════════
+    // MENU
+    // ══════════════════════
+    function toggleMenu() {
+      document.getElementById('dropdown').classList.toggle('open');
+    }
+    document.addEventListener('click', e => {
+      const btn = document.getElementById('menuBtn');
+      const dd  = document.getElementById('dropdown');
+      if (!btn.contains(e.target) && !dd.contains(e.target)) dd.classList.remove('open');
+    });
+
+    // ══════════════════════
+    // THEME
+    // ══════════════════════
+    let dark = true;
+    function toggleTheme() {
+      dark = !dark;
+      document.body.classList.toggle('light', !dark);
+      document.getElementById('themeToggle').classList.toggle('on', dark);
+    }
+
+    // ══════════════════════
+    // JUDGE
+    // ══════════════════════
+    function judge(a, b) {
+      // returns: 'win' | 'lose' | 'draw' from a's perspective
+      if (a === b) return 'draw';
+      if ((a==='rock'&&b==='scissors') || (a==='scissors'&&b==='paper') || (a==='paper'&&b==='rock')) return 'win';
+      return 'lose';
+    }
+    function resultText(r, mode) {
+      if (mode === 'robot') {
+        if (r === 'win')  return { label: '🎉 فزت!',    sub: 'أحسنت، هزمت الروبوت!',    cls: 'win'  };
+        if (r === 'lose') return { label: '💀 خسرت!',   sub: 'الروبوت أذكى هذه المرة…', cls: 'lose' };
+        return              { label: '🤝 تعادل!',   sub: 'نفس الاختيار، جولة أخرى!', cls: 'draw' };
+      } else {
+        if (r === 'win')  return { label: '🏆 فاز اللاعب الأول!',   sub: 'تهانينا يا بطل! 🎊',       cls: 'win'  };
+        if (r === 'lose') return { label: '🏆 فاز اللاعب الثاني!',  sub: 'جولة قوية! 🔥',             cls: 'win'  };
+        return              { label: '🤝 تعادل!',               sub: 'كلاكما أقوياء، جولة أخرى!', cls: 'draw' };
+      }
+    }
+
+    // ══════════════════════
+    // ROBOT MODE
+    // ══════════════════════
+    function robotPlay(playerChoice) {
+      // Disable buttons
+      document.querySelectorAll('#r-pick-area .choice-btn').forEach(b => b.classList.add('disabled'));
+
+      // Show thinking
+      document.getElementById('r-pick-area').style.opacity = '0.3';
+      document.getElementById('r-thinking-area').style.display = 'block';
+
+      setTimeout(() => {
+        const robotChoice = CHOICES[Math.floor(Math.random() * 3)];
+        const outcome = judge(playerChoice, robotChoice);
+        const { label, sub, cls } = resultText(outcome, 'robot');
+
+        // Update scores
+        if (outcome === 'win')  rScoreP++;
+        if (outcome === 'lose') rScoreR++;
+        document.getElementById('r-score-p').textContent = rScoreP;
+        document.getElementById('r-score-r').textContent = rScoreR;
+
+        // Show result
+        document.getElementById('r-pick-area').style.display = 'none';
+        document.getElementById('r-thinking-area').style.display = 'none';
+        document.getElementById('r-p-emoji').textContent = EMOJIS[playerChoice];
+        document.getElementById('r-r-emoji').textContent = EMOJIS[robotChoice];
+        const lbl = document.getElementById('r-result-label');
+        lbl.textContent = label;
+        lbl.className = 'result-label ' + cls;
+        document.getElementById('r-result-sub').textContent = sub;
+        if (outcome === 'lose') document.getElementById('r-result-box').classList.add('shake');
+        document.getElementById('r-result-area').style.display = 'block';
+      }, 1100);
+    }
+
+    function resetRobot(full) {
+      if (full === true) { rScoreP = 0; rScoreR = 0; }
+      document.getElementById('r-score-p').textContent = rScoreP;
+      document.getElementById('r-score-r').textContent = rScoreR;
+      document.getElementById('r-pick-area').style.display = 'block';
+      document.getElementById('r-pick-area').style.opacity = '1';
+      document.querySelectorAll('#r-pick-area .choice-btn').forEach(b => b.classList.remove('disabled'));
+      document.getElementById('r-thinking-area').style.display = 'none';
+      document.getElementById('r-result-area').style.display = 'none';
+      document.getElementById('r-result-box').classList.remove('shake');
+    }
+
+    // ══════════════════════
+    // FRIEND MODE
+    // ══════════════════════
+    function showPhase(n) {
+      for (let i = 1; i <= 5; i++) {
+        const el = document.getElementById('f-phase' + i);
+        el.style.display = (i === n) ? 'block' : 'none';
+      }
+    }
+
+    function friendPick(player, choice) {
+      if (player === 1) {
+        fPick1 = choice;
+        showPhase(2);
+      } else {
+        fPick2 = choice;
+        showPhase(4);
+      }
+    }
+
+    function showPhase3() { showPhase(3); }
+
+    function revealResult() {
+      const outcome = judge(fPick1, fPick2);
+      const { label, sub, cls } = resultText(outcome, 'friend');
+
+      if (outcome === 'win')  fScore1++;
+      if (outcome === 'lose') fScore2++;
+      document.getElementById('f-score-1').textContent = fScore1;
+      document.getElementById('f-score-2').textContent = fScore2;
+
+      document.getElementById('f-p1-emoji').textContent = EMOJIS[fPick1];
+      document.getElementById('f-p2-emoji').textContent = EMOJIS[fPick2];
+      const lbl = document.getElementById('f-result-label');
+      lbl.textContent = label;
+      lbl.className = 'result-label ' + cls;
+      document.getElementById('f-result-sub').textContent = sub;
+
+      showPhase(5);
+    }
+
+    function resetFriend(full) {
+      if (full === true) { fScore1 = 0; fScore2 = 0; }
+      fPick1 = null; fPick2 = null;
+      document.getElementById('f-score-1').textContent = fScore1;
+      document.getElementById('f-score-2').textContent = fScore2;
+      document.getElementById('f-result-box').classList.remove('shake');
+      showPhase(1);
+    }
+  </script>
+</body>
+</html>
 
